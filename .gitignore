@@ -21,3 +21,6 @@ talosconfig
 Thumbs.db
 .bak/
 scratch
+
+# Local etcd snapshots (contain cluster secrets)
+/backups/
