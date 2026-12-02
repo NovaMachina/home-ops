@@ -43,12 +43,12 @@ metadata:
   labels:
     type: internal
   annotations:
-    external-dns.alpha.kubernetes.io/target: &hostname "internal.${SECRET_DOMAIN}"
+    external-dns.kubernetes.io/target: &hostname "internal.${SECRET_DOMAIN}"
 spec:
   gatewayClassName: envoy
   infrastructure:
     annotations:
-      external-dns.alpha.kubernetes.io/hostname: *hostname
+      external-dns.kubernetes.io/hostname: *hostname
       lbipam.cilium.io/ips: 10.0.40.3,::ffff:10.0.40.3
   listeners:
     - name: http
@@ -87,12 +87,12 @@ metadata:
   labels:
     type: external
   annotations:
-    external-dns.alpha.kubernetes.io/target: &hostname "external.${SECRET_DOMAIN}"
+    external-dns.kubernetes.io/target: &hostname "external.${SECRET_DOMAIN}"
 spec:
   gatewayClassName: envoy
   infrastructure:
     annotations:
-      external-dns.alpha.kubernetes.io/hostname: *hostname
+      external-dns.kubernetes.io/hostname: *hostname
       lbipam.cilium.io/ips: 10.0.40.4,::ffff:10.0.40.4
   listeners:
     - name: http
