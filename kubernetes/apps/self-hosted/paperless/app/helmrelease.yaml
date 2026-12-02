@@ -91,7 +91,7 @@ spec:
           gotenberg:
             image:
               repository: docker.io/gotenberg/gotenberg
-              tag: 9.110
+              tag: "9.11"
             command:
               - "gotenberg"
               - "--chromium-disable-javascript=true"
