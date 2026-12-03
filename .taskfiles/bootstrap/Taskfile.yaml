@@ -8,16 +8,29 @@ tasks:
     desc: Bootstrap the Talos cluster
     dir: '{{.TALOS_DIR}}'
     cmds:
-      - '[ -f talsecret.sops.yaml ] || talhelper gensecret | sops --filename-override talos/talsecret.sops.yaml --encrypt /dev/stdin > talsecret.sops.yaml'
-      - talhelper genconfig
-      - talhelper gencommand apply --extra-flags="--insecure" | bash
-      - until talhelper gencommand bootstrap | bash; do sleep 10; done
-      - until talhelper gencommand kubeconfig --extra-flags="{{.ROOT_DIR}} --force" | bash; do sleep 10; done
+      - |
+        [ -f secrets.sops.yaml ] && exit 0
+        tmp="$(mktemp -d)"
+        trap 'rm -rf "${tmp}"' EXIT
+        talosctl gen secrets --output-file "${tmp}/secrets.yaml"
+        sops --filename-override talos/secrets.sops.yaml --encrypt "${tmp}/secrets.yaml" > "${tmp}/secrets.sops.yaml"
+        mv "${tmp}/secrets.sops.yaml" secrets.sops.yaml
+      - task: :talos:generate-config
+      - for: {var: NODE_FILES}
+        cmd: |
+          ip="$(yq 'select(.kind == "LinkConfig") | .addresses[0].address' {{.ITEM}} | cut -d/ -f1)"
+          talosctl apply-config --insecure --nodes "${ip}" --file "clusterconfig/kubernetes-$(basename {{.ITEM}} .yaml).yaml"
+      - until talosctl bootstrap --nodes {{.CONTROLLER}}; do sleep 10; done
+      - until talosctl kubeconfig --nodes {{.CONTROLLER}} --force {{.ROOT_DIR}}; do sleep 10; done
+    vars:
+      NODE_FILES:
+        sh: ls {{.TALOS_DIR}}/nodes/*.yaml | tr '\n' ' '
+      CONTROLLER: 10.0.40.100
     preconditions:
       - test -f {{.ROOT_DIR}}/.sops.yaml
       - test -f {{.SOPS_AGE_KEY_FILE}}
-      - test -f {{.TALOS_DIR}}/talconfig.yaml
-      - which talhelper talosctl sops
+      - test -f {{.TALOS_DIR}}/talenv.yaml
+      - which talosctl sops yq
 
   apps:
     desc: Bootstrap apps into the Talos cluster

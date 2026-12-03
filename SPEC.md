@@ -10,7 +10,7 @@ GitOps-managed home Kubernetes cluster. Self-healing, backed up, secret-safe, co
 
 ## §C — Constraints
 
-- Talos Linux nodes; no SSH; config changes via `talconfig.yaml` (talhelper) — migration to raw configs planned (→ T19)
+- Talos Linux nodes; no SSH; config changes via `talos/nodes/` + `talos/patches/`, rendered with raw `talosctl` (→ T19)
 - Flux GitOps; all state in git; no out-of-band kubectl edits
 - SOPS+age secrets; `*.sops.yaml` never committed unencrypted
 - Runtime secrets via 1Password → external-secrets; `ClusterSecretStore: onepassword`
@@ -110,7 +110,7 @@ V21: FLOOD_OPTION_QBPASS ≠ "dummy" — secret ref from flood-secret
 | T16 | . | Pin busybox image in lounge initContainer to SHA (or remove per T9) | V9 |
 | T17 | . | Add memory limit to immich server container (currently commented out) | — |
 | T18 | . | Fix recyclarr ks.yaml: document VOLSYNC_CLAIM: recyclarr-config divergence from APP: recyclarr | V14 |
-| T19 | . | Migrate Talos config from talhelper (`talconfig.yaml` + `talenv.yaml`) to raw per-node machine configs; remove talhelper dep from mise; update `task talos:*` targets | — |
+| T19 | x | Migrate Talos config from talhelper (`talconfig.yaml` + `talenv.yaml`) to raw per-node machine configs; remove talhelper dep from mise; update `task talos:*` targets | — |
 | T20 | . | Migrate task runner from Taskfile (6 files, ~20 tasks) to Justfile; remove `go-task` from mise | — |
 
 ---

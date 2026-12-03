@@ -1,6 +1,9 @@
+---
 machine:
   network:
     disableSearchDomain: true
     nameservers:
+      # Router first: it resolves internal-only names, which public resolvers answer with NXDOMAIN
+      - 10.0.40.1
       - 1.1.1.1
       - 1.0.0.1

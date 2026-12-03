@@ -1,15 +1,13 @@
 # Talos Patching
 
-This directory contains Kustomization patches that are added to the talhelper configuration file.
+`scripts/talos-generate-config.sh` (`task talos:generate-config`) renders the machine configs with `talosctl gen config`, using these strategic merge patches.
 
-<https://www.talos.dev/v1.7/talos-guides/configuration/patching/>
+<https://www.talos.dev/latest/talos-guides/configuration/patching/>
 
-## Patch Directories
+## Layout
 
-Under this `patches` directory, there are several sub-directories that can contain patches that are added to the talhelper configuration file.
-Each directory is optional and therefore might not created by default.
-
-- `global/`: patches that are applied to both the controller and worker configurations
-- `controller/`: patches that are applied to the controller configurations
-- `worker/`: patches that are applied to the worker configurations
-- `${node-hostname}/`: patches that are applied to the node with the specified name
+- `global/`: patches applied to every node
+- `controller/`: patches applied to controllers only
+- `../nodes/<hostname>.yaml`: per-node type, installer image (without tag), hostname and network
+- `../secrets.sops.yaml`: cluster secrets bundle
+- `../talenv.yaml`: Talos and Kubernetes versions

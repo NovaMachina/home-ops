@@ -6,66 +6,75 @@ tasks:
 
   generate-config:
     desc: Generate Talos configuration
-    dir: '{{.TALOS_DIR}}'
-    cmd: talhelper genconfig
+    cmd: bash {{.SCRIPTS_DIR}}/talos-generate-config.sh
     preconditions:
-      - test -f {{.TALOS_DIR}}/talconfig.yaml
+      - test -f {{.TALOS_DIR}}/talenv.yaml
+      - test -f {{.TALOS_DIR}}/secrets.sops.yaml
       - test -f {{.ROOT_DIR}}/.sops.yaml
       - test -f {{.SOPS_AGE_KEY_FILE}}
-      - which talhelper
+      - which talosctl sops yq
 
   apply-node:
     desc: Apply Talos config to a node [IP=required]
     dir: '{{.TALOS_DIR}}'
     cmds:
       - task: down
-      - talhelper gencommand apply --node {{.IP}} --extra-flags '--mode={{.MODE}}' | bash
+      - talosctl apply-config --nodes {{.IP}} --file clusterconfig/kubernetes-{{.NODE}}.yaml --mode={{.MODE}}
       # shuffle a random ip, that way if the node being upgraded is the one picked we eventually pick one that's up
       - until talosctl --nodes $(talosctl config info --output yaml | yq --exit-status '.endpoints[]' | shuf -n 1) health; do sleep 5; done
       - task: up
     vars:
       MODE: '{{.MODE | default "auto"}}'
+      NODE:
+        sh: |
+          basename "$(grep -l 'address: {{.IP}}/' {{.TALOS_DIR}}/nodes/*.yaml)" .yaml
     requires:
-      vars: [IP]
+      vars:
+        - IP
     preconditions:
       - talosctl --nodes {{.IP}} get machineconfig
       - talosctl config info
       - test -f {{.TALOSCONFIG}}
-      - which talhelper talosctl yq
+      - test -f {{.TALOS_DIR}}/clusterconfig/kubernetes-{{.NODE}}.yaml
+      - which talosctl yq
 
   upgrade-node:
     desc: Upgrade Talos on a single node [IP=required]
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper gencommand upgrade --node {{.IP}} --extra-flags "--image='{{.TALOS_IMAGE}}:{{.TALOS_VERSION}}' --timeout=10m" | bash
+    cmd: talosctl upgrade --nodes {{.IP}} --image '{{.TALOS_IMAGE}}:{{.TALOS_VERSION}}' --timeout=10m
     vars:
       TALOS_IMAGE:
-        sh: yq '.nodes[] | select(.ipAddress == "{{.IP}}") | .talosImageURL' {{.TALOS_DIR}}/talconfig.yaml
+        sh: |
+          yq 'select(.machine) | .machine.install.image' "$(grep -l 'address: {{.IP}}/' {{.TALOS_DIR}}/nodes/*.yaml)"
       TALOS_VERSION:
         sh: yq '.talosVersion' {{.TALOS_DIR}}/talenv.yaml
     requires:
-      vars: [IP]
+      vars:
+        - IP
     preconditions:
       - talosctl --nodes {{.IP}} get machineconfig
       - talosctl config info
       - test -f {{.TALOSCONFIG}}
-      - which kubectl talhelper talosctl yq
+      - which kubectl talosctl yq
 
   upgrade-k8s:
     desc: Upgrade Kubernetes
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper gencommand upgrade-k8s --extra-flags "--to '{{.KUBERNETES_VERSION}}'" | bash
+    cmd: talosctl upgrade-k8s --nodes {{.CONTROLLER}} --to '{{.KUBERNETES_VERSION}}'
     vars:
       KUBERNETES_VERSION:
         sh: yq '.kubernetesVersion' {{.TALOS_DIR}}/talenv.yaml
+      CONTROLLER:
+        sh: talosctl config info --output yaml | yq --exit-status '.endpoints[0]'
     preconditions:
       - talosctl config info
       - test -f {{.TALOSCONFIG}}
-      - which talhelper talosctl yq
+      - which talosctl yq
 
   apply-cluster:
     desc: Apply Talos config across the whole cluster [MODE=default]
     cmds:
-      - for: { var: IP_ADDRS }
+      - for: {var: IP_ADDRS}
         task: apply-node
         vars:
           IP: '{{.ITEM}}'
@@ -81,9 +90,14 @@ tasks:
     desc: Resets nodes back to maintenance mode
     dir: '{{.TALOS_DIR}}'
     prompt: This will destroy your cluster and reset the nodes back to maintenance mode... continue?
-    cmd: talhelper gencommand reset --extra-flags="--reboot {{- if eq .CLI_FORCE false }} --system-labels-to-wipe STATE --system-labels-to-wipe EPHEMERAL{{ end }} --graceful=false --wait=false" | bash
+    cmds:
+      - for: {var: IP_ADDRS}
+        cmd: talosctl reset --nodes {{.ITEM}} --reboot {{- if eq .CLI_FORCE false }} --system-labels-to-wipe STATE --system-labels-to-wipe EPHEMERAL{{ end }} --graceful=false --wait=false
+    vars:
+      IP_ADDRS:
+        sh: talosctl config info --output json | jq --join-output '[.nodes[]] | join(" ")'
     preconditions:
-      - which talhelper
+      - which jq talosctl
 
   down:
     internal: true

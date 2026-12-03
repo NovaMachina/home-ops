@@ -1,0 +1,26 @@
+---
+# Per-node settings for talos-worker-02. The installer tag comes from ../talenv.yaml.
+machine:
+  type: worker
+  install:
+    image: factory.talos.dev/installer/11a5f2ae787d5a49a6e8e2377fdb305e905f65d8b369b435500f2eec11d1aace
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: 'off'
+hostname: talos-worker-02
+---
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: ethSel0
+selector:
+  match: glob("bc:24:11:db:1b:82", mac(link.hardware_addr))
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: ethSel0
+mtu: 1500
+addresses:
+  - address: 10.0.40.104/24
+routes:
+  - gateway: 10.0.40.1

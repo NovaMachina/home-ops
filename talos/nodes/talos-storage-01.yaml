@@ -1,0 +1,26 @@
+---
+# Per-node settings for talos-storage-01. The installer tag comes from ../talenv.yaml.
+machine:
+  type: worker
+  install:
+    image: factory.talos.dev/installer/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: 'off'
+hostname: talos-storage-01
+---
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: ethSel0
+selector:
+  match: glob("bc:24:11:22:12:f2", mac(link.hardware_addr))
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: ethSel0
+mtu: 1500
+addresses:
+  - address: 10.0.40.106/24
+routes:
+  - gateway: 10.0.40.1

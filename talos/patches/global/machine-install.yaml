@@ -1,0 +1,5 @@
+---
+machine:
+  install:
+    # nodes boot as nocloud but use the generic installer image; true would take the metal cmdline from its UKI
+    grubUseUKICmdline: false

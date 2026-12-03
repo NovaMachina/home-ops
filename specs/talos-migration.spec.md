@@ -94,55 +94,57 @@ V20: talconfig.yaml & talsecret.sops.yaml → archived (git history); deleted fr
 
 ## §T — Tasks
 
+Done 2026-12-02. Phase 5 (`-`, skipped) needed no apply for the migration itself: the new output had zero semantic differences from the talhelper output, which matched the live config on all 9 nodes. `talsecret.sops.yaml` and the new bundle were verified identical.
+
 ### Phase 1 — Prepare secrets
 
 | id | status | task | cites |
 |----|--------|------|-------|
-| T1 | . | Extract secrets bundle from live cluster: `talosctl gen secrets --from-controlplane-config talos/clusterconfig/kubernetes-talos-controller-01.yaml --output-file talos/secrets.sops.yaml` | V6 |
-| T2 | . | Encrypt `talos/secrets.sops.yaml` with SOPS: `sops --encrypt --in-place talos/secrets.sops.yaml` | V7 |
-| T3 | . | Verify decrypted bundle fields match `talsecret.sops.yaml` (cluster.id, cluster.secret, certs.etcd) | V6,V8 |
+| T1 | x | Extract secrets bundle from live cluster: `talosctl gen secrets --from-controlplane-config talos/clusterconfig/kubernetes-talos-controller-01.yaml --output-file talos/secrets.sops.yaml` | V6 |
+| T2 | x | Encrypt `talos/secrets.sops.yaml` with SOPS: `sops --encrypt --in-place talos/secrets.sops.yaml` | V7 |
+| T3 | x | Verify decrypted bundle fields match `talsecret.sops.yaml` (cluster.id, cluster.secret, certs.etcd) | V6,V8 |
 
 ### Phase 2 — Build per-node patch files
 
 | id | status | task | cites |
 |----|--------|------|-------|
-| T4 | . | Create `talos/nodes/talos-controller-01.yaml` through `talos-storage-03.yaml` — each with hostname, IP, MAC, installDisk, talosImageURL | V3,V5 |
-| T5 | . | Confirm worker-02 & worker-03 node patches reference their distinct factory installer URLs | V5 |
+| T4 | x | Create `talos/nodes/talos-controller-01.yaml` through `talos-storage-03.yaml` — each with hostname, IP, MAC, installDisk, talosImageURL | V3,V5 |
+| T5 | x | Confirm worker-02 & worker-03 node patches reference their distinct factory installer URLs | V5 |
 
 ### Phase 3 — Update generate-config task & validate
 
 | id | status | task | cites |
 |----|--------|------|-------|
-| T6 | . | Rewrite `task talos:generate-config` to use `talosctl gen config` with `--with-secrets`, global patches, controller patches, per-node patches | V11 |
-| T7 | . | Run new generate-config; diff output in `talos/clusterconfig/` against current files — resolve ∀ unexpected diffs before proceeding | V1,V2 |
+| T6 | x | Rewrite `task talos:generate-config` to use `talosctl gen config` with `--with-secrets`, global patches, controller patches, per-node patches | V11 |
+| T7 | x | Run new generate-config; diff output in `talos/clusterconfig/` against current files — resolve ∀ unexpected diffs before proceeding | V1,V2 |
 
 ### Phase 4 — Update remaining Taskfile tasks
 
 | id | status | task | cites |
 |----|--------|------|-------|
-| T8  | . | Rewrite `task talos:apply-node` → `talosctl apply-config` | V12 |
-| T9  | . | Rewrite `task talos:upgrade-node` → `talosctl upgrade`; source image URL from `talos/nodes/<hostname>.yaml`, version from `talenv.yaml` | V13 |
-| T10 | . | Rewrite `task talos:upgrade-k8s` → `talosctl upgrade-k8s --to`; source version from `talenv.yaml` | V14 |
-| T11 | . | Rewrite `task talos:reset` → `talosctl reset` | V15 |
-| T12 | . | Remove `which talhelper` preconditions from ∀ tasks | V16 |
+| T8  | x | Rewrite `task talos:apply-node` → `talosctl apply-config` | V12 |
+| T9  | x | Rewrite `task talos:upgrade-node` → `talosctl upgrade`; source image URL from `talos/nodes/<hostname>.yaml`, version from `talenv.yaml` | V13 |
+| T10 | x | Rewrite `task talos:upgrade-k8s` → `talosctl upgrade-k8s --to`; source version from `talenv.yaml` | V14 |
+| T11 | x | Rewrite `task talos:reset` → `talosctl reset` | V15 |
+| T12 | x | Remove `which talhelper` preconditions from ∀ tasks | V16 |
 
 ### Phase 5 — Rolling apply to cluster
 
 | id | status | task | cites |
 |----|--------|------|-------|
-| T13 | . | Apply workers first (10.0.40.103–105), one at a time; verify each via V19 | V17,V19 |
-| T14 | . | Apply storage nodes (10.0.40.106–108), one at a time; verify each | V17,V19 |
-| T15 | . | Apply controllers (10.0.40.100–102) one at a time; verify each; confirm etcd healthy after each | V17,V18,V19 |
+| T13 | - | Apply workers first (10.0.40.103–105), one at a time; verify each via V19 | V17,V19 |
+| T14 | - | Apply storage nodes (10.0.40.106–108), one at a time; verify each | V17,V19 |
+| T15 | - | Apply controllers (10.0.40.100–102) one at a time; verify each; confirm etcd healthy after each | V17,V18,V19 |
 
 ### Phase 6 — Cleanup
 
 | id | status | task | cites |
 |----|--------|------|-------|
-| T16 | . | Remove `talhelper` from `mise.toml` tools | V16 |
-| T17 | . | Remove `talconfig.yaml` from repo | V20 |
-| T18 | . | Remove `talsecret.sops.yaml` from repo | V8,V20 |
-| T19 | . | Remove talhelper schema comment from `talenv.yaml`; keep version fields for Renovate | V9,V10 |
-| T20 | . | Update CLAUDE.md: replace `talconfig.yaml` references with new config structure | — |
+| T16 | x | Remove `talhelper` from `mise.toml` tools | V16 |
+| T17 | x | Remove `talconfig.yaml` from repo | V20 |
+| T18 | x | Remove `talsecret.sops.yaml` from repo | V8,V20 |
+| T19 | x | Remove talhelper schema comment from `talenv.yaml`; keep version fields for Renovate | V9,V10 |
+| T20 | x | Update CLAUDE.md: replace `talconfig.yaml` references with new config structure | — |
 
 ---
 

@@ -27,7 +27,7 @@ task reconcile                          # force Flux to sync from git
 task kubernetes:sync-externalsecrets    # force sync all ExternalSecrets
 task kubernetes:cleanup-pods            # delete Failed/Pending/Succeeded pods
 
-task talos:generate-config              # regenerate Talos configs from talconfig.yaml
+task talos:generate-config              # regenerate Talos configs into talos/clusterconfig/
 task talos:apply-node IP=10.0.40.100 MODE=auto
 task talos:upgrade-node IP=10.0.40.100
 task talos:upgrade-k8s
@@ -78,9 +78,12 @@ Namespace-level `kustomization.yaml` lists all `<app>/ks.yaml` entries and appli
 
 ## Talos Config
 
-- `talos/talconfig.yaml` — node definitions, image URLs (from factory.talos.dev)
+Configs are rendered with plain `talosctl` by `scripts/talos-generate-config.sh`.
+
+- `talos/nodes/<hostname>.yaml` — per-node type, installer image (from factory.talos.dev, no tag), hostname, network
 - `talos/talenv.yaml` — `talosVersion` and `kubernetesVersion` (Renovate tracks these)
 - `talos/patches/` — global and controller-specific patches
+- `talos/secrets.sops.yaml` — cluster secrets bundle (SOPS)
 - Regenerate after any change: `task talos:generate-config`
 - Apply requires waiting for Ceph health before/after: handled automatically by `task talos:apply-node`
 
