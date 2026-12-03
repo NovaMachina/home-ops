@@ -23,6 +23,13 @@ spec:
     monitoring:
       enabled: true
       createPrometheusRules: true
+      prometheusRuleOverrides:
+        # Extrapolates 48h of fill rate with no free-space threshold, so one-off
+        # drops (e.g. around upgrades and reboots) fire it on disks with plenty
+        # of room, including from the dead series of replaced node-exporter pods.
+        # NodeFilesystemSpaceFillingUp already covers real disk pressure.
+        CephNodeDiskspaceWarning:
+          disabled: true
     ingress:
       dashboard:
         ingressClassName: "internal"
