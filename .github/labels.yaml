@@ -18,6 +18,13 @@
   color: "0e8a16"
 - name: area/taskfile
   color: "0e8a16"
+# Issue Kinds
+- name: kind/bug
+  color: "d73a4a"
+- name: kind/improvement
+  color: "a2eeef"
+- name: kind/workaround
+  color: "d4c5f9"
 # Renovate Types
 - name: renovate/container
   color: "027fa0"
