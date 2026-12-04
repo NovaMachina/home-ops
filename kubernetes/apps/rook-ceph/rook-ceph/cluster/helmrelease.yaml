@@ -95,6 +95,15 @@ spec:
           bluestore_slow_ops_warn_threshold: "10" # quote
         mgr:
           mgr/crash/warn_recent_interval: "7200" # 2h
+          # TEMPORARY, REVISIT ON CEPH >= v21.2.1: the v21.2.0 mgr map cache
+          # never frees erased Python objects, so the active mgr grew ~300Mi/h
+          # and was OOMKilled at 2Gi every ~6h.
+          # https://tracker.ceph.com/issues/81794
+          # Fix: https://github.com/ceph/ceph/pull/73338
+          # Remove once the running release includes it. Removing this line may
+          # not clear the stored value: check `ceph config get mgr
+          # mgr_map_cache_enabled` and `ceph config rm` it if still false.
+          mgr_map_cache_enabled: "false"
       crashCollector:
         disable: false
       dashboard:

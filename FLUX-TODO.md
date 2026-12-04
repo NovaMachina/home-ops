@@ -378,3 +378,31 @@ Rook's orchestrator, which retires this workaround permanently.
 **Done when:** `enabled: true` is restored, this item and the inline comment block are removed,
 and `ceph health detail` stays clean with no new dirs under `/var/lib/ceph/crash/` on the active
 mgr's node for 5+ minutes (>20 scrape intervals).
+
+---
+
+## 14. Revisit the Ceph mgr leak and device hotplug workarounds
+
+- [ ] **Remove both workarounds once a Ceph or Rook patch fixes the underlying bugs**
+
+Both added 2026-12-03 on Ceph v21.2.0 / Rook 1.21.3. Revisit on every Ceph or Rook patch.
+
+**a. `mgr_map_cache_enabled: "false"`** (`rook-ceph/cluster/helmrelease.yaml`). The v21.2.0 mgr
+map cache never frees erased Python objects: the active mgr grew ~300Mi/h and was OOMKilled at
+2Gi every ~6h. See [tracker 81794](https://tracker.ceph.com/issues/81794); the umbrella backport
+[ceph/ceph#73338](https://github.com/ceph/ceph/pull/73338) targets v21.2.1. Confirm the release
+you run includes it, remove the line, then check `ceph config get mgr mgr_map_cache_enabled`
+(`ceph config rm mgr mgr_map_cache_enabled` if the old value persisted).
+
+**b. `disableDeviceHotplug: true`** (`rook-ceph/operator/helmrelease.yaml`). `rook-discover`
+reports disk data in an unstable order (e.g. ceph-volume `rejected_reasons`), which appears to
+trigger a full cluster reconcile ~9 times an hour. Each one toggles `rbd_default_map_options`,
+restarting the mgr prometheus module and failing scrapes. No upstream issue or fix was found.
+While set, restart the operator after adding or replacing a disk.
+
+Item 13 also applies on a Ceph upgrade. Note
+[ceph/ceph#71755](https://github.com/ceph/ceph/pull/71755), a separate thread leak in the `rook`
+mgr module, also targeted at v21.2.1: do not re-enable that module before it is included.
+
+**Done when:** both settings are removed, mgr memory stays flat for 24h, and
+`TooManyScrapeErrors` does not return.
