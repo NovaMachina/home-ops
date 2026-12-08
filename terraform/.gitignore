@@ -1,4 +1,4 @@
-# Local state and backups (using local backend for now)
+# State lives in the S3 backend; never commit local copies or backend credentials
 *.tfstate
 *.tfstate.*
 *.tfstate.backup

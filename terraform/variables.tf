@@ -1,13 +1,25 @@
 variable "opnsense_uri" {
-  description = "Base URL of the OPNsense API, e.g. https://10.0.40.1"
+  description = "Base URL of the OPNsense API, e.g. https://192.0.2.1"
   type        = string
-  default     = "https://10.0.10.1"
+  default     = "https://opnsense.example.com"
+}
+
+variable "opnsense_insecure" {
+  description = "Skip TLS verification for the OPNsense API (self-signed cert)"
+  type        = bool
+  default     = true
 }
 
 variable "proxmox_endpoint" {
-  description = "Base URL of the Proxmox VE API, e.g. https://10.0.40.2:8006"
+  description = "Base URL of the Proxmox VE API, e.g. https://192.0.2.2:8006"
   type        = string
-  default     = "https://10.0.10.2:8006"
+  default     = "https://proxmox.example.com:8006"
+}
+
+variable "proxmox_node_name" {
+  description = "Name of the Proxmox VE node"
+  type        = string
+  default     = "pve"
 }
 
 variable "proxmox_insecure" {

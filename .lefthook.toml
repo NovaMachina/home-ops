@@ -6,3 +6,8 @@ run = "yamlfmt {staged_files}"
 glob = ["*.yaml"]
 exclude = ["*.sops.yaml"]
 stage_fixed = true
+
+[pre-commit.commands.format-tofu]
+run = "tofu fmt {staged_files}"
+glob = ["*.tf", "*.tfvars"]
+stage_fixed = true

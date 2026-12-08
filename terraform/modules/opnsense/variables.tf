@@ -1,38 +1,56 @@
+variable "lan_device" {
+  description = "Physical device that carries the LAN and the VLANs"
+  type        = string
+}
+
+variable "vlans" {
+  description = "VLAN interfaces"
+  type = map(object({
+    description = string
+    device      = string
+    tag         = number
+  }))
+}
+
 variable "firewall_rules" {
-  description = "Map of firewall filter rules keyed by a stable name"
+  description = "Inbound filter rules"
   type = map(object({
-    interface        = string           # e.g. "lan", "wan", "opt1"
-    direction        = optional(string) # "in" | "out"
-    action           = optional(string, "pass")
-    protocol         = optional(string, "any")
-    source_net       = optional(string, "any")
-    source_port      = optional(string)
-    destination_net  = optional(string, "any")
-    destination_port = optional(string)
+    interface        = string
+    sequence         = number
     description      = optional(string)
-    disabled         = optional(bool, false)
+    action           = optional(string, "pass")
+    ip_protocol      = optional(string, "inet")
+    protocol         = optional(string, "any")
+    source_net       = optional(string) # defaults to the interface's network
+    destination_net  = optional(string, "any")
+    destination_port = optional(string, "")
   }))
-  default = {}
 }
 
-variable "static_dhcp_leases" {
-  description = "Map of static DHCP mappings keyed by hostname"
+variable "dnsmasq_hosts" {
+  description = "Dnsmasq static hosts"
   type = map(object({
-    mac_address = string
-    ip_address  = string
-    subnet      = string # OPNsense interface name for the DHCP scope
-    description = optional(string)
+    hostname  = string
+    ip        = string
+    mac       = string
+    client_id = optional(string, "")
   }))
-  default = {}
 }
 
-variable "unbound_host_overrides" {
-  description = "Map of Unbound DNS host overrides keyed by FQDN"
+variable "unbound_forwards" {
+  description = "Unbound query forwards. Setting verify_cn selects DNS over TLS."
   type = map(object({
-    hostname    = string
-    domain      = string
-    server      = string # target IP
-    description = optional(string)
+    server_ip   = string
+    server_port = optional(number, 853)
+    domain      = optional(string, "")
+    verify_cn   = optional(string, "")
   }))
-  default = {}
+}
+
+variable "internal_wildcard" {
+  description = "Domain whose names all resolve to one server"
+  type = object({
+    domain = string
+    server = string
+  })
 }

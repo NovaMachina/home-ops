@@ -1,5 +1,4 @@
 terraform {
-  # Works with OpenTofu >= 1.6 or Terraform >= 1.6
   required_version = ">= 1.12.0"
 
   required_providers {
@@ -17,13 +16,9 @@ terraform {
     }
   }
 
-  # backend "local" {
-  #   path = "./terraform.tfstate"
-  # }
-
   backend "s3" {
     bucket = "terraform-state"
-    key = "home-ops/terraform.tfstate"
+    key    = "home-ops/terraform.tfstate"
 
     endpoints = {
       s3 = "http://10.0.0.14:30188"

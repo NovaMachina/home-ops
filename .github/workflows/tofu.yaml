@@ -1,0 +1,43 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: "OpenTofu"
+
+on:
+  pull_request:
+    branches:
+      - "main"
+    paths:
+      - .github/workflows/tofu.yaml
+      - .mise.toml
+      - talos/nodes/**
+      - talos/talenv.yaml
+      - terraform/**
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: OpenTofu Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup OpenTofu
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: opentofu
+
+      - name: Check formatting
+        run: tofu -chdir=terraform fmt -check -recursive -diff
+
+      - name: Initialise without the backend
+        run: tofu -chdir=terraform init -backend=false -input=false -lockfile=readonly
+
+      - name: Validate
+        run: tofu -chdir=terraform validate

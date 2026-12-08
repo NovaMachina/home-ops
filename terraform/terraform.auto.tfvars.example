@@ -1,0 +1,4 @@
+# Copy to terraform.auto.tfvars (gitignored) and set the real values.
+opnsense_uri      = "https://opnsense.example.com"
+proxmox_endpoint  = "https://proxmox.example.com:8006"
+proxmox_node_name = "pve"
