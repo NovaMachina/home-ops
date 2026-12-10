@@ -25,11 +25,13 @@ resource "opnsense_unbound_host_override" "internal_wildcard" {
 resource "opnsense_unbound_settings" "this" {
   general = {
     enabled                  = true
-    port                     = 53
+    port                     = 5353
     local_zone_type          = "transparent"
     enable_dnssec            = false
     register_ipv6_link_local = true
     register_systems_records = true
+    listen_interfaces        = var.unbound_listen_interfaces
+    outgoing_interfaces      = var.unbound_outgoing_interfaces
   }
 
   acls = {

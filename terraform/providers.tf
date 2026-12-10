@@ -26,3 +26,11 @@ provider "proxmox" {
     username = var.proxmox_ssh_username
   }
 }
+
+provider "adguard" {
+  host     = var.adguard_host
+  scheme   = var.adguard_scheme
+  insecure = var.adguard_insecure
+  username = local.secrets["adguard"]["username"]
+  password = local.secrets["adguard"]["password"]
+}

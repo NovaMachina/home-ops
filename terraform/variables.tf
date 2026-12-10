@@ -33,3 +33,21 @@ variable "proxmox_ssh_username" {
   type        = string
   default     = "root"
 }
+
+variable "adguard_host" {
+  description = "AdGuard Home host and port, without scheme, e.g. 192.0.2.1:3000"
+  type        = string
+  default     = "adguard.example.com:3000"
+}
+
+variable "adguard_scheme" {
+  description = "http or https"
+  type        = string
+  default     = "http"
+}
+
+variable "adguard_insecure" {
+  description = "Skip TLS verification for the AdGuard API (self-signed cert)"
+  type        = bool
+  default     = false
+}

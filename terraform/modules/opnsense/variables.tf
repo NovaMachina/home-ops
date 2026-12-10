@@ -12,6 +12,16 @@ variable "vlans" {
   }))
 }
 
+variable "firewall_aliases" {
+  description = "Firewall aliases, keyed by alias name"
+  type = map(object({
+    type        = string
+    content     = set(string)
+    description = optional(string)
+  }))
+  default = {}
+}
+
 variable "firewall_rules" {
   description = "Inbound filter rules"
   type = map(object({
@@ -24,6 +34,7 @@ variable "firewall_rules" {
     source_net       = optional(string) # defaults to the interface's network
     destination_net  = optional(string, "any")
     destination_port = optional(string, "")
+    log              = optional(bool, false)
   }))
 }
 
@@ -53,4 +64,16 @@ variable "internal_wildcard" {
     domain = string
     server = string
   })
+}
+
+variable "unbound_listen_interfaces" {
+  description = "OPNsense interface identifiers Unbound answers queries on. Null leaves the setting unmanaged; an empty set means every interface."
+  type        = set(string)
+  default     = null
+}
+
+variable "unbound_outgoing_interfaces" {
+  description = "OPNsense interface identifiers Unbound sends upstream queries from. Null leaves the setting unmanaged; an empty set means every interface."
+  type        = set(string)
+  default     = null
 }

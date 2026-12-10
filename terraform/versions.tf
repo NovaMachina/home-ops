@@ -2,6 +2,10 @@ terraform {
   required_version = ">= 1.12.0"
 
   required_providers {
+    adguard = {
+      source  = "gmichels/adguard"
+      version = "~> 1.8.0"
+    }
     opnsense = {
       source  = "browningluke/opnsense"
       version = "~> 0.26.0"

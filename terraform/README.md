@@ -4,6 +4,7 @@ IaC for infrastructure that lives *outside* the Kubernetes cluster:
 
 - **OPNsense** firewall — VLAN interfaces, filter rules, Unbound DNS and
   Dnsmasq hosts
+- **AdGuard Home** — upstreams, blocklists, rewrites and clients
 - **Proxmox VE** — host bridges, Talos node VMs and their install media
 
 Runs on **OpenTofu** (`tofu`), pinned via `mise`. Requires 1.12 or later.
@@ -16,6 +17,7 @@ terraform/
   providers.tf             provider config, decrypts secrets.sops.yaml
   variables.tf             endpoints / TLS toggles (non-secret)
   opnsense.tf              VLANs, filter rules, DNS and DHCP hosts
+  adguard.tf               AdGuard blocklists, rewrites and clients
   proxmox-network.tf       Proxmox host bridges
   talos.tf                 Talos node inventory
   secrets.sops.yaml        SOPS-encrypted API credentials
@@ -24,6 +26,7 @@ terraform/
   terraform.auto.tfvars.example
   modules/                 resource logic; the values live in the files above
     opnsense/              VLAN interfaces, filter rules, Unbound and Dnsmasq
+    adguard/               AdGuard Home config, filter lists, rewrites, clients
     talos/                 Talos node VMs and install ISOs
     proxmox-network/       Proxmox host bridges
 ```
@@ -47,6 +50,11 @@ Later edits: `task terraform:edit-secrets`.
 
 ### OPNsense API key
 System → Access → Users → (a dedicated `terraform` user) → API keys.
+
+### AdGuard Home login
+The admin username and password from AdGuard's setup wizard. Set
+`adguard_host` (and `adguard_scheme` if it serves HTTPS) in
+`terraform.auto.tfvars`.
 
 ### Proxmox API token
 Datacenter → Permissions → API Tokens. Create `terraform@pve!terraform`,
@@ -79,4 +87,5 @@ Or call `tofu` directly from this directory.
   `task terraform:init` passes it to `tofu init`.
 - Take an OPNsense config backup / snapshot before the first `apply`.
 - Providers: [`browningluke/opnsense`](https://registry.terraform.io/providers/browningluke/opnsense/latest/docs),
-  [`bpg/proxmox`](https://registry.terraform.io/providers/bpg/proxmox/latest/docs).
+  [`bpg/proxmox`](https://registry.terraform.io/providers/bpg/proxmox/latest/docs),
+  [`gmichels/adguard`](https://search.opentofu.org/provider/gmichels/adguard/latest).

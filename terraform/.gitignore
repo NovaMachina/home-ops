@@ -12,6 +12,7 @@ crash.*.log
 .terraform/
 .terraform.tofu/
 
+
 # Plan output
 *.tfplan
 

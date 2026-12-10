@@ -22,17 +22,67 @@ locals {
     guest            = { description = "GUEST", device = "vlan06", tag = 600 }
   }
 
-  # Each rule passes inbound traffic from the interface's own network to any
-  # destination unless it overrides action, protocol, source or destination.
+  # Private ranges. Each non-trusted VLAN blocks these before its internet
+  # pass, so reaching the internet never means reaching another network.
+  firewall_aliases = {
+    RFC1918 = {
+      type        = "network"
+      description = "Private IPv4 ranges"
+      content     = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+    }
+  }
+
+  # Rules are inbound, from the interface's own network, and pass unless they
+  # override action, protocol, source or destination. Anything unmatched is
+  # denied by OPNsense. Sequence numbers are in blocks of 100 per interface:
+  #   x01-x09 DNS/NTP to OPNsense   x11-x78 specific allows
+  #   x79 block the firewall itself (its WAN address is not in RFC1918)
+  #   x80 block RFC1918             x90 allow internet
+  # "(self)" is OPNsense's "This Firewall". LAN and management keep their
+  # allow-all rules.
+  truenas_ip = "10.0.0.14"
+
   firewall_rules = {
-    lan_ipv4              = { interface = local.interface.lan, sequence = 1, description = "Default allow LAN to any rule" }
-    lan_ipv6              = { interface = local.interface.lan, sequence = 11, description = "Default allow LAN IPv6 to any rule", ip_protocol = "inet6" }
-    internal_ipv4         = { interface = local.interface.internal, sequence = 111 }
-    internal_ipv6         = { interface = local.interface.internal, sequence = 112, ip_protocol = "inet6" }
-    management_ipv4       = { interface = local.interface.management, sequence = 211 }
-    camera_ipv4           = { interface = local.interface.camera, sequence = 311 }
-    virtual_machines_ipv4 = { interface = local.interface.virtual_machines, sequence = 411 }
-    office_ipv4           = { interface = local.interface.office, sequence = 511 }
+    lan_ipv4        = { interface = local.interface.lan, sequence = 1, description = "Default allow LAN to any rule" }
+    lan_ipv6        = { interface = local.interface.lan, sequence = 11, description = "Default allow LAN IPv6 to any rule", ip_protocol = "inet6" }
+    management_ipv4 = { interface = local.interface.management, sequence = 211 }
+
+    internal_dns        = { interface = local.interface.internal, sequence = 101, description = "internal>fw: DNS", protocol = "TCP/UDP", destination_net = "(self)", destination_port = "53" }
+    internal_dns_ipv6   = { interface = local.interface.internal, sequence = 102, description = "internal>fw: DNS IPv6", ip_protocol = "inet6", protocol = "TCP/UDP", destination_net = "(self)", destination_port = "53" }
+    internal_ipv4       = { interface = local.interface.internal, sequence = 111, description = "internal>vm: services", destination_net = local.interface.virtual_machines }
+    internal_fw_ui      = { interface = local.interface.internal, sequence = 121, description = "internal>fw: web UI and API", protocol = "TCP", destination_net = "(self)", destination_port = "443" }
+    internal_fw_adguard = { interface = local.interface.internal, sequence = 122, description = "internal>fw: AdGuard API", protocol = "TCP", destination_net = "(self)", destination_port = "3000" }
+    internal_truenas    = { interface = local.interface.internal, sequence = 123, description = "internal>truenas: all services", destination_net = local.truenas_ip }
+    internal_fw_ssh     = { interface = local.interface.internal, sequence = 124, description = "internal>fw: SSH", protocol = "TCP", destination_net = "(self)", destination_port = "22" }
+    internal_camera     = { interface = local.interface.internal, sequence = 125, description = "internal>camera: camera admin", protocol = "TCP", destination_net = local.interface.camera }
+    internal_firewall   = { interface = local.interface.internal, sequence = 179, description = "internal>fw: block", action = "block", destination_net = "(self)", log = true }
+    internal_private    = { interface = local.interface.internal, sequence = 180, description = "internal>rfc1918: block", action = "block", destination_net = "RFC1918", log = true }
+    internal_internet   = { interface = local.interface.internal, sequence = 190, description = "internal>wan: internet" }
+
+    camera_ntp = { interface = local.interface.camera, sequence = 301, description = "camera>fw: NTP", protocol = "UDP", destination_net = "(self)", destination_port = "123" }
+
+    virtual_machines_dns      = { interface = local.interface.virtual_machines, sequence = 401, description = "vm>fw: DNS", protocol = "TCP/UDP", destination_net = "(self)", destination_port = "53" }
+    virtual_machines_ntp      = { interface = local.interface.virtual_machines, sequence = 402, description = "vm>fw: NTP", protocol = "UDP", destination_net = "(self)", destination_port = "123" }
+    virtual_machines_camera   = { interface = local.interface.virtual_machines, sequence = 403, description = "vm>camera: nvr pull", destination_net = local.interface.camera }
+    virtual_machines_ipv4     = { interface = local.interface.virtual_machines, sequence = 411, description = "vm>truenas: storage (temporary, narrow ports)", destination_net = local.truenas_ip }
+    virtual_machines_firewall = { interface = local.interface.virtual_machines, sequence = 479, description = "vm>fw: block", action = "block", destination_net = "(self)", log = true }
+    virtual_machines_private  = { interface = local.interface.virtual_machines, sequence = 480, description = "vm>rfc1918: block", action = "block", destination_net = "RFC1918", log = true }
+    virtual_machines_internet = { interface = local.interface.virtual_machines, sequence = 490, description = "vm>wan: internet" }
+
+    office_dns      = { interface = local.interface.office, sequence = 501, description = "office>fw: DNS", protocol = "TCP/UDP", destination_net = "(self)", destination_port = "53" }
+    office_firewall = { interface = local.interface.office, sequence = 579, description = "office>fw: block", action = "block", destination_net = "(self)", log = true }
+    office_private  = { interface = local.interface.office, sequence = 580, description = "office>rfc1918: block", action = "block", destination_net = "RFC1918", log = true }
+    office_internet = { interface = local.interface.office, sequence = 590, description = "office>wan: internet" }
+
+    iot_dns      = { interface = local.interface.iot, sequence = 601, description = "iot>fw: DNS", protocol = "TCP/UDP", destination_net = "(self)", destination_port = "53" }
+    iot_firewall = { interface = local.interface.iot, sequence = 679, description = "iot>fw: block", action = "block", destination_net = "(self)", log = true }
+    iot_private  = { interface = local.interface.iot, sequence = 680, description = "iot>rfc1918: block", action = "block", destination_net = "RFC1918", log = true }
+    iot_internet = { interface = local.interface.iot, sequence = 690, description = "iot>wan: internet" }
+
+    guest_dns      = { interface = local.interface.guest, sequence = 701, description = "guest>fw: DNS", protocol = "TCP/UDP", destination_net = "(self)", destination_port = "53" }
+    guest_firewall = { interface = local.interface.guest, sequence = 779, description = "guest>fw: block", action = "block", destination_net = "(self)", log = true }
+    guest_private  = { interface = local.interface.guest, sequence = 780, description = "guest>rfc1918: block", action = "block", destination_net = "RFC1918", log = true }
+    guest_internet = { interface = local.interface.guest, sequence = 790, description = "guest>wan: internet" }
   }
 
   dnsmasq_hosts = {
@@ -63,9 +113,14 @@ module "opnsense" {
 
   lan_device       = "igc1"
   vlans            = local.vlans
+  firewall_aliases = local.firewall_aliases
   firewall_rules   = local.firewall_rules
   dnsmasq_hosts    = local.dnsmasq_hosts
   unbound_forwards = local.unbound_forwards
+
+  # Every interface but WAN. Loopback is not selectable; Unbound always
+  # listens on it.
+  unbound_listen_interfaces = values(local.interface)
 
   # Resolves every name under the domain to the internal Envoy gateway.
   internal_wildcard = {

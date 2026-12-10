@@ -2,3 +2,4 @@
 opnsense_uri      = "https://opnsense.example.com"
 proxmox_endpoint  = "https://proxmox.example.com:8006"
 proxmox_node_name = "pve"
+adguard_host      = "adguard.example.com:3000"
