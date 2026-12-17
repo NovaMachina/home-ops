@@ -17,8 +17,12 @@ locals {
     "@@||*^$client=10.0.20.0/24"
   ]
 
-  # Unbound already resolves the internal wildcard, so none are needed yet.
-  adguard_rewrites = {}
+  # Exceptions to the internal wildcard, which Unbound resolves. These can't be
+  # Unbound host overrides: the wildcard is a redirect zone, and Unbound refuses
+  # to start with records below one.
+  adguard_rewrites = {
+    teddycloud = { domain = "teddycloud.jacob-williams.me", answer = "10.0.40.52" }
+  }
 
   # Persistent clients, keyed by identifier. Example:
   #   kids_tablet = { name = "Kids tablet", ids = ["10.0.0.50"], blocked_services = ["youtube"] }

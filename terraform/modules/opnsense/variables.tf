@@ -77,3 +77,34 @@ variable "unbound_outgoing_interfaces" {
   type        = set(string)
   default     = null
 }
+
+variable "interfaces" {
+  description = "Interface assignments, including WAN and LAN"
+  type = map(object({
+    device           = string
+    description      = optional(string)
+    block_bogons     = optional(bool, false)
+    block_private    = optional(bool, false)
+    ipv4_type        = optional(string)
+    ipv4_address     = optional(string)
+    ipv6_type        = optional(string)
+    track6_interface = optional(string)
+    track6_prefix_id = optional(string)
+  }))
+}
+
+variable "dnsmasq_interfaces" {
+  description = "OPNsense interface identifiers Dnsmasq listens on"
+  type        = set(string)
+}
+
+variable "dnsmasq_ranges" {
+  description = "Dnsmasq DHCP ranges. IPv6 ranges set a constructor and use address suffixes."
+  type = map(object({
+    interface   = string
+    start       = string
+    end         = string
+    constructor = optional(string, "")
+    domain      = optional(string, "")
+  }))
+}

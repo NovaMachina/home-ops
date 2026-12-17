@@ -2,8 +2,8 @@
 
 IaC for infrastructure that lives *outside* the Kubernetes cluster:
 
-- **OPNsense** firewall — VLAN interfaces, filter rules, Unbound DNS and
-  Dnsmasq hosts
+- **OPNsense** firewall — interfaces, VLANs, filter rules, Unbound DNS, Dnsmasq DNS/DHCP,
+  Monit, syslog and trust settings
 - **AdGuard Home** — upstreams, blocklists, rewrites and clients
 - **Proxmox VE** — host bridges, Talos node VMs and their install media
 

@@ -1,7 +1,34 @@
-# Dnsmasq static hosts (Services > Dnsmasq DNS & DHCP > Hosts).
-#
-# The provider only manages hosts, so ranges, options and general settings are
-# still set in the UI.
+# Dnsmasq DNS & DHCP (Services > Dnsmasq DNS & DHCP).
+
+resource "opnsense_dnsmasq_settings" "this" {
+  enabled                  = true
+  interfaces               = var.dnsmasq_interfaces
+  strict_interface_binding = false
+
+  dhcp = {
+    authoritative    = false
+    default_fw_rules = true
+    enable_ra        = false
+    fqdn             = true
+    host_ping        = true
+    local            = true
+  }
+
+  dns = {
+    port     = 53053 # Unbound forwards home.arpa here
+    no_ident = true
+  }
+}
+
+resource "opnsense_dnsmasq_range" "this" {
+  for_each = var.dnsmasq_ranges
+
+  interface     = each.value.interface
+  start_address = each.value.start
+  end_address   = each.value.end
+  constructor   = each.value.constructor
+  domain        = each.value.domain
+}
 
 resource "opnsense_dnsmasq_host" "this" {
   for_each = var.dnsmasq_hosts
