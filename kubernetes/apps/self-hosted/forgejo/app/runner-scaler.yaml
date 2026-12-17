@@ -95,7 +95,7 @@ spec:
               - name: runner-tool-cache
                 mountPath: /opt/hostedtoolcache
           - name: daemon
-            image: docker:29.10.1-dind
+            image: docker:29.10.2-dind
             command:
               - sh
               - -c
