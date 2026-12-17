@@ -38,7 +38,7 @@ tasks:
       - minijinja-cli {{.VOLSYNC_TASK_RESOURCES_DIR}}/list-snapshots.yaml.j2 | kubectl apply --server-side --filename -
       - until kubectl --namespace {{.NS}} get job/{{ .JOB }} &>/dev/null; do sleep 5; done
       - kubectl --namespace {{.NS}} wait job/{{ .JOB }} --for=condition=complete --timeout=5m
-      - stern --namespace {{.NS}} job/{{ .JOB }} --no-follow
+      - kubectl --namespace {{.NS}} logs job/{{ .JOB }}
       - kubectl --namespace {{.NS}} delete job {{ .JOB }}
 
   snapshot:
@@ -107,8 +107,12 @@ tasks:
         sh: kubectl --namespace {{.NS}} get replicationsources/{{.APP}} --output=jsonpath="{.spec.restic.moverSecurityContext.runAsGroup}"
     cmds:
       # Suspend
-      - flux --namespace flux-system suspend kustomization {{.APP}}
+      - flux --namespace {{.NS}} suspend kustomization {{.APP}}
       - flux --namespace {{.NS}} suspend helmrelease {{.APP}}
+      - |-
+        if kubectl --namespace {{.NS}} get scaledobject {{.APP}}-nas-nfs-scaler &>/dev/null; then
+          kubectl --namespace {{.NS}} annotate scaledobject {{.APP}}-nas-nfs-scaler autoscaling.keda.sh/paused-replicas=0 --overwrite
+        fi
       - kubectl --namespace {{.NS}} scale {{.CONTROLLER}}/{{.APP}} --replicas 0
       - kubectl --namespace {{.NS}} wait pod --for=delete --selector="app.kubernetes.io/name={{.APP}}" --timeout=5m
       # Restore
@@ -117,7 +121,11 @@ tasks:
       - kubectl --namespace {{.NS}} wait job/volsync-dst-{{.APP}}-manual --for=condition=complete --timeout=120m
       - kubectl --namespace {{.NS}} delete replicationdestination {{.APP}}-manual
       # Resume
-      - flux --namespace flux-system resume kustomization {{.APP}}
+      - |-
+        if kubectl --namespace {{.NS}} get scaledobject {{.APP}}-nas-nfs-scaler &>/dev/null; then
+          kubectl --namespace {{.NS}} annotate scaledobject {{.APP}}-nas-nfs-scaler autoscaling.keda.sh/paused-replicas-
+        fi
+      - flux --namespace {{.NS}} resume kustomization {{.APP}}
       - flux --namespace {{.NS}} resume helmrelease {{.APP}}
       - flux --namespace {{.NS}} reconcile helmrelease {{.APP}} --force
       - kubectl --namespace {{.NS}} wait pod --for=condition=ready --selector="app.kubernetes.io/name={{.APP}}" --timeout=5m
