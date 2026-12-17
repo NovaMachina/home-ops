@@ -129,7 +129,8 @@ spec:
             port: 5514
             protocol: UDP
           discovery:
-            port: 10003
+            port: 10001
+            targetPort: 10002
             protocol: UDP
     serviceAccount:
       unifi-os-server: {}
@@ -175,9 +176,5 @@ spec:
                 subPath: data
               - path: /srv
                 subPath: srv
-              - path: /var/lib/unifi
-                subPath: unifi
-              - path: /var/lib/mongodb
-                subPath: mongodb
               - path: /etc/rabbitmq/ssl
                 subPath: rabbitmq
