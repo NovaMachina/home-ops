@@ -1,0 +1,120 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app external-dns-opnsense
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: external-dns
+      version: 1.24.0
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+        namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    fullnameOverride: *app
+    domainFilters:
+      - "${SECRET_DOMAIN}"
+    extraArgs:
+      - --gateway-name=internal
+    podAnnotations:
+      secret.reloader.stakater.com/reload: external-dns-opnsense-secret
+    # Start upsert-only so nothing is deleted. Switch to "sync" once the
+    # DRY_RUN pass and an upsert-only pass look right.
+    policy: upsert-only
+    provider:
+      name: webhook
+      webhook:
+        image:
+          repository: registry.jacob-williams.me/dev/external-dns-opnsense
+          tag: sha-dd19186
+          pullPolicy: IfNotPresent
+        env:
+          - name: OPNSENSE_INSECURE_SKIP_VERIFY
+            value: true
+          - name: OPNSENSE_URL
+            valueFrom:
+              secretKeyRef:
+                name: external-dns-opnsense-secret
+                key: url
+          - name: OPNSENSE_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: external-dns-opnsense-secret
+                key: api-key
+          - name: OPNSENSE_API_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: external-dns-opnsense-secret
+                key: api-secret
+          - name: DOMAIN_FILTER
+            value: "${SECRET_DOMAIN}"
+          - name: WEBHOOK_PORT
+            value: "8888"
+          - name: HEALTH_PORT
+            value: "8080"
+          - name: LOG_LEVEL
+            value: info
+          # First rollout: set to "true" to log changes without applying them.
+          - name: DRY_RUN
+            value: "true"
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        securityContext:
+          runAsNonRoot: true
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - "ALL"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+    # No `crd` source, so this instance never sees DNSEndpoints that belong to Cloudflare.
+    sources:
+      - gateway-httproute
+      - gateway-grpcroute
+    serviceMonitor:
+      enabled: true
+    triggerLoopOnEvent: true
+    txtOwnerId: external-dns-opnsense
+    txtPrefix: extdns-
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              version: v1
+              kind: Deployment
+              name: *app
+            patch: |-
+              - op: add
+                path: /spec/template/spec/enableServiceLinks
+                value: false

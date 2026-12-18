@@ -71,9 +71,6 @@ spec:
         hostnames:
           - "frigate.${SECRET_DOMAIN}"
         parentRefs:
-          - name: external
-            namespace: network
-            sectionName: https
           - name: internal
             namespace: network
             sectionName: https
