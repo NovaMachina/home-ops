@@ -69,6 +69,7 @@ locals {
     virtual_machines_ntp      = { interface = local.interface.virtual_machines, sequence = 402, description = "vm>fw: NTP", protocol = "UDP", destination_net = "(self)", destination_port = "123" }
     virtual_machines_camera   = { interface = local.interface.virtual_machines, sequence = 403, description = "vm>camera: nvr pull", destination_net = local.interface.camera }
     virtual_machines_ipv4     = { interface = local.interface.virtual_machines, sequence = 411, description = "vm>truenas: storage (temporary, narrow ports)", destination_net = local.truenas_ip }
+    virtual_machines_fw_api   = { interface = local.interface.virtual_machines, sequence = 412, description = "vm>fw: web UI and API (external-dns)", protocol = "TCP", destination_net = "(self)", destination_port = "443" }
     virtual_machines_firewall = { interface = local.interface.virtual_machines, sequence = 479, description = "vm>fw: block", action = "block", destination_net = "(self)", log = true }
     virtual_machines_private  = { interface = local.interface.virtual_machines, sequence = 480, description = "vm>rfc1918: block", action = "block", destination_net = "RFC1918", log = true }
     virtual_machines_internet = { interface = local.interface.virtual_machines, sequence = 490, description = "vm>wan: internet" }
