@@ -66,9 +66,6 @@ spec:
             value: "8080"
           - name: LOG_LEVEL
             value: info
-          # First rollout: set to "true" to log changes without applying them.
-          - name: DRY_RUN
-            value: "true"
         livenessProbe:
           httpGet:
             path: /healthz
