@@ -42,7 +42,7 @@ spec:
           pullPolicy: IfNotPresent
         env:
           - name: OPNSENSE_INSECURE_SKIP_VERIFY
-            value: true
+            value: "true"
           - name: OPNSENSE_URL
             valueFrom:
               secretKeyRef:
