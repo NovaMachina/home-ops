@@ -50,7 +50,7 @@ spec:
       # AUTH_INSECURE_* HEALTH_ERR this was meant to fix needs a cephx key
       # rotation instead, not a version downgrade.
       repository: quay.io/ceph/ceph
-      tag: v21.2.0
+      tag: v21.2.1
     cephClusterSpec:
       security:
         cephx:
