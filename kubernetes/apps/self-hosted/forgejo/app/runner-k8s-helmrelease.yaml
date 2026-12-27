@@ -105,7 +105,7 @@ spec:
               - {name: RUNNER_TOOL_CACHE, value: /opt/hostedtoolcache}
             resources:
               requests: {cpu: 100m, memory: 256Mi}
-              limits: {memory: 2Gi}
+              limits: {memory: 6Gi}
             volumeMounts:
               - {name: tool-cache, mountPath: /opt/hostedtoolcache}
         volumes:
