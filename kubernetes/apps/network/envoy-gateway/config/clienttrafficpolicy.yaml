@@ -17,9 +17,12 @@ spec:
   clientIPDetection:
     xForwardedFor:
       numTrustedHops: 1
+  path:
+    # the default (UnescapeAndRedirect) breaks URLs with %2F, e.g. Forgejo's scoped npm packages
+    escapedSlashesAction: KeepUnchanged
   tls:
     minVersion: '1.2'
     alpnProtocols:
       - h2
       - http/1.1
-  #http3: {}
+    #http3: {}
