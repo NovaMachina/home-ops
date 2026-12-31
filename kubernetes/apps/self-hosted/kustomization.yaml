@@ -14,3 +14,4 @@ resources:
   - ./teddycloud/ks.yaml
   - ./actual/ks.yaml
   - ./bazel-remote/ks.yaml
+  - ./calendar/ks.yaml

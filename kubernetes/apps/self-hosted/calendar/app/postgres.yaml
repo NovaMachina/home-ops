@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: calendar-postgres
+spec:
+  # primary only; storage is on Ceph so the pod can move to another node
+  instances: 1
+  # a PodDisruptionBudget on a single instance would block node drains
+  enablePDB: false
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+  primaryUpdateStrategy: unsupervised
+  storage:
+    size: 5Gi
+    storageClass: ceph-block
+  resources:
+    requests:
+      cpu: 10m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  monitoring:
+    enablePodMonitor: true
+  bootstrap:
+    initdb:
+      database: calendar
+      owner: calendar
+      secret:
+        name: calendar-backend-db

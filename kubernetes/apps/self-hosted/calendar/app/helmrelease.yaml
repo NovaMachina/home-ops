@@ -1,0 +1,188 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: calendar
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s-labs
+        namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      backend:
+        # The in-process calendar sync assumes a single instance
+        replicas: 1
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            # With defaultMode 0440 below, lets the non-root user read the credentials
+            fsGroup: 1001
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: registry.${SECRET_DOMAIN}/dev/digital-calendar-backend
+              tag: sha-8b52964
+            env:
+              DB_HOST: calendar-postgres-rw
+              DB_PORT: "5432"
+              DB_NAME: calendar
+              DB_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: calendar-backend-db
+                    key: username
+              DB_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: calendar-backend-db
+                    key: password
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /q/health/started
+                    port: 8080
+                  periodSeconds: 2
+                  failureThreshold: 60
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /q/health/ready
+                    port: 8080
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /q/health/live
+                    port: 8080
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            securityContext: &containerSecurityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - "ALL"
+      frontend:
+        replicas: 1
+        strategy: RollingUpdate
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+        containers:
+          app:
+            image:
+              repository: registry.${SECRET_DOMAIN}/dev/digital-calendar-frontend
+              tag: sha-8b52964
+            probes:
+              readiness: &frontendProbe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 8080
+              liveness: *frontendProbe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 16Mi
+              limits:
+                memory: 64Mi
+            securityContext: *containerSecurityContext
+    defaultPodOptions:
+      automountServiceAccountToken: false
+    service:
+      backend:
+        controller: backend
+        ports:
+          http:
+            port: 80
+            targetPort: 8080
+      frontend:
+        controller: frontend
+        ports:
+          http:
+            port: 80
+            targetPort: 8080
+    route:
+      main:
+        hostnames:
+          - "calendar.${SECRET_DOMAIN}"
+        # LAN only: the app has no authentication, so never attach this to the external gateway
+        parentRefs:
+          - name: internal
+            namespace: network
+            sectionName: https
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /api
+            backendRefs:
+              - identifier: backend
+                port: 80
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - identifier: frontend
+                port: 80
+    persistence:
+      config:
+        type: configMap
+        name: calendar-backend-config
+        advancedMounts:
+          backend:
+            app:
+              - path: /config
+                readOnly: true
+      credentials:
+        type: secret
+        name: calendar-backend-credentials
+        defaultMode: 0440
+        advancedMounts:
+          backend:
+            app:
+              - path: /secrets
+                readOnly: true
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          backend:
+            app:
+              - path: /tmp
+          frontend:
+            app:
+              - path: /tmp

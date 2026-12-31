@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: calendar-backend-config
+data:
+  calendar.yaml: ENC[AES256_GCM,data:ThcineXwVbFV6Dtr8ygCB8OUi8QrMQAkgUj3betWXt07nDg9RtB++vNq9Wrn0uN5yxhZJc0WaWA9V189T4SwFGo8olYSbY2bWHwZsei91smbFWfxysCkYqwGz2k7aI2gruC86wNggE0TkXkCI0tfsJacZd8Ma8j5k0nsX/hvsNhK4NDS3sXmeAIfLIHSfDq6IMN9MxOgHlx6aUhOsYFMi+ciqjhq8SJ/oYRRi6RGbpxE7UF+8wOfETpCvyJMDcKPvUet+gT91i3nEGh3dhYVh6ZEPQvH2zI4eaoZIb8npo9qGtTgkrFaDd55/8dv5ejCGGjKGKZU188NT7qeG3IVhgkth7MEG975u0l5Zm4xLNdIDxRrl+/aLOU1JnvidQb3FlCjKI5Igy7yzsjdFq1VeaNdDLIXunQshOXk/bXNL/v16h88FxnMWsuIbmkMD3Z0d3BjQYovSPgY6Deou/4/aUycpVn/Y27tBXh5aXT4/6Dz7vdeMu9IpJPEwR8y6nZKPA06R+Us7zeOdxHaBg+2IWwoaaoDY5GYAj5bJI6brTmbZ1gh0sIkppQvnh7STKJ5nDTD+HeDaRhloevfxYZq0+CiY/PMSBNJQTncXq3+BrvuJBcznllCpwyFQgHAKjTWFFc4OBIL4jkmFX/PsLDYGkPkDzj+8R3hitKijtyrmij1PIyqMcoclidMrIthfCOsjCSEeEP9wi1qyqdIzuNj2fq5jHiIpWmWRg==,iv:bqoyzua7w7FV6/yZVQBnqUKBhMv4TKms3J5X0sw2Mq4=,tag:FOxOFF1v14u5k2VJig4y3g==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBDQUwySnFlVSt6RmZUUkVk
+        bXNWQk5hUEpSV0VVOEtHaEpUTmNCKzFrNHkwCmh2K1lSSGpDTExTbDZrSExhNWJz
+        anE1NS8xYkxFTXg1RHAzc1h6c1FWNEEKLS0tIENDa3BSNkpYVE8vTEZsSkUrQXpl
+        dXlEL3lWWjhMdXV4MzVYdkhzd1NnVDgKswVfee7r/Acc8nMjSu8XUSosMPEHZ2M+
+        JOcGpNKURVAFecH1wc8nF0c30Fpyc8vbVr7RchhM0tZnXXs101CxWQ==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: age1487fv3g48lmeznwxktqgvyzaj63hxxhts5mm4zlxvkhm82gcnfpsh2rkqa
+  encrypted_regex: ^(data|stringData)$
+  lastmodified: "2026-12-31T05:45:14Z"
+  mac: ENC[AES256_GCM,data:7s7xVy/JdPw26bDG6t6tJBv633BIq6889sWSFl6ZZh0P1pg5Rm128k06z3wuMSVTTLi1TbGmL05mfjGBxlvsyYf/OGSAUjIHaRVzjaGD1q4iMY5+n+FS+lcc8kOg4EbQvaF8O9NKYnLhEXl9PqmpJ4f6022m2fo4q6Vktfg16IQ=,iv:jR07+Xn8mGNmome9RQSFLomHclWbd0LgDJTDwADw/60=,tag:gQbiA2aLQlqk+tAdmmfmtg==,type:str]
+  mac_only_encrypted: true
+  version: 3.13.3
