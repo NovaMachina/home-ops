@@ -40,7 +40,7 @@ spec:
           app:
             image:
               repository: registry.${SECRET_DOMAIN}/dev/digital-calendar-backend
-              tag: sha-8b52964
+              tag: sha-483e5db
             env:
               DB_HOST: calendar-postgres-rw
               DB_PORT: "5432"
@@ -103,7 +103,7 @@ spec:
           app:
             image:
               repository: registry.${SECRET_DOMAIN}/dev/digital-calendar-frontend
-              tag: sha-8b52964
+              tag: sha-483e5db
             probes:
               readiness: &frontendProbe
                 enabled: true
